@@ -75,7 +75,7 @@ jobs:
           sudo docker image prune --all --force || true
 
       - name: Checkout private Welo repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: zjunior06/Welo
           ref: main
@@ -83,7 +83,7 @@ jobs:
           persist-credentials: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22.13.1"
           cache: npm
@@ -206,7 +206,7 @@ jobs:
           echo "TARGET_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -217,7 +217,7 @@ jobs:
           packages: ""
 
       - name: Cache Android SDK packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             /usr/local/lib/android/sdk/platforms/android-36
@@ -281,12 +281,12 @@ jobs:
 
       - name: Cache Gradle
         if: ${{ !inputs.clear_cache }}
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ inputs.profile }}-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'eas.json') }}
+          key: ${{ runner.os }}-gradle-${{ inputs.profile }}-${{ hashFiles('package-lock.json', 'app.config.js') }}
           restore-keys: |
             ${{ runner.os }}-gradle-${{ inputs.profile }}-
             ${{ runner.os }}-gradle-
@@ -300,8 +300,8 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
-          org.gradle.workers.max=2
+          org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          org.gradle.workers.max=3
           org.gradle.daemon=false
           org.gradle.caching=true
           org.gradle.parallel=true
