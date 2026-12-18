@@ -221,17 +221,17 @@ jobs:
         uses: actions/cache@v5
         with:
           path: |
-            /usr/local/lib/android/sdk/platforms/android-37
+            /usr/local/lib/android/sdk/platforms/android-37.0
             /usr/local/lib/android/sdk/build-tools/37.0.0
             /usr/local/lib/android/sdk/ndk/27.1.12297006
-          key: ${{ runner.os }}-android-sdk-37-ndk-27.1.12297006
+          key: ${{ runner.os }}-android-sdk-37.0-ndk-27.1.12297006
 
       - name: Install Android SDK packages
         run: |
           ndk_version=27.1.12297006
           pkgs=()
           [ -d "$ANDROID_SDK_ROOT/platform-tools" ] || pkgs+=("platform-tools")
-          [ -d "$ANDROID_SDK_ROOT/platforms/android-37" ] || pkgs+=("platforms;android-37")
+          [ -d "$ANDROID_SDK_ROOT/platforms/android-37.0" ] || pkgs+=("platforms;android-37.0")
           [ -d "$ANDROID_SDK_ROOT/build-tools/37.0.0" ] || pkgs+=("build-tools;37.0.0")
           [ -f "$ANDROID_SDK_ROOT/ndk/$ndk_version/source.properties" ] || pkgs+=("ndk;${ndk_version}")
           if [ ${#pkgs[@]} -gt 0 ]; then
