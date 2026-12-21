@@ -27,12 +27,12 @@ on:
         default: ''
         type: string
       revision:
-        description: 'Revisao numerica opcional para mudanca nativa pequena (inteiro positivo, ex: 1 -> 2026.12.Three.1). Nao e persistida.'
+        description: 'Revisao numerica opcional para mudanca nativa pequena (inteiro positivo, ex: 1 -> Four.1). Nao e persistida.'
         required: false
         default: ''
         type: string
       custom_version:
-        description: 'Versao personalizada opcional no formato AAAA.MM.Geracao ou AAAA.MM.Geracao.N (ex: 2026.12.Three.1). Deixe em branco para calcular automaticamente.'
+        description: 'Versao personalizada opcional no formato Geracao ou Geracao.N (ex: Four.1; legado AAAA.MM.Geracao ainda aceito). Deixe em branco para calcular automaticamente.'
         required: false
         default: ''
         type: string
@@ -158,7 +158,7 @@ jobs:
           if (trimmedCustom) {
             if (!isValidWeloVersion(trimmedCustom)) {
               throw new Error(
-                `Formato de versao invalido: "${trimmedCustom}". Use o formato AAAA.MM.Geracao ou AAAA.MM.Geracao.N (ex: 2026.12.Three ou 2026.12.Three.1).`
+                `Formato de versao invalido: "${trimmedCustom}". Use o formato Geracao ou Geracao.N (ex: Four ou Four.1; legado AAAA.MM.Geracao ainda aceito).`
               );
             }
             version = trimmedCustom;
@@ -167,7 +167,7 @@ jobs:
           }
 
           if (!isValidWeloVersion(version)) {
-            throw new Error(`Versao invalida no app.json: "${version}". Esperado AAAA.MM.Geracao ou AAAA.MM.Geracao.N.`);
+            throw new Error(`Versao invalida no app.json: "${version}". Esperado Geracao ou Geracao.N (legado AAAA.MM.Geracao ainda aceito).`);
           }
 
           appJson.expo = appJson.expo || {};
