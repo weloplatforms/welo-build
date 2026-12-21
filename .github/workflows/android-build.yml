@@ -129,7 +129,8 @@ jobs:
           appJson.expo = appJson.expo || {};
           appJson.expo.version = version;
           fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2) + "\n");
-          console.log(`Versao configurada para esta build (${BUILD_PROFILE}): ${version} (geracao vigente: ${effectiveGeneration})`);
+          const effectiveGeneration = isValidWeloGeneration(trimmedVersao) ? trimmedVersao : WELO_GENERATION;
+          console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
 
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
             ? `Welo-${version}.${ARTIFACT_EXTENSION}`
