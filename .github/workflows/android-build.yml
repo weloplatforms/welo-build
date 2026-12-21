@@ -3,41 +3,23 @@ name: Android APK / AAB (welo-build)
 on:
   workflow_dispatch:
     inputs:
-      profile:
-        description: Select the Android build profile
+      perfil:
+        description: 'Perfil do build: development (dev APK), preview (AAB interno), play-store (AAB loja) ou production (APK produção)'
         required: true
+        default: development
         type: choice
         options:
-          - production
-          - play-store
-          - preview
           - development
-      artifact:
-        description: Android artifact format (development supports APK only)
-        required: true
-        default: profile-default
-        type: choice
-        options:
-          - profile-default
-          - apk
-          - aab
-      generation:
-        description: 'Nova geracao opcional (ex: Four). Se preenchido, atualiza WELO_GENERATION em welo.version.js.'
+          - preview
+          - play-store
+          - production
+      versao:
+        description: 'Versão (opcional): deixe vazio para usar a atual. Ex: Four.1 para incremento, Five para nova geração.'
         required: false
         default: ''
         type: string
-      revision:
-        description: 'Revisao numerica opcional para mudanca nativa pequena (inteiro positivo, ex: 1 -> Four.1). Nao e persistida.'
-        required: false
-        default: ''
-        type: string
-      custom_version:
-        description: 'Versao personalizada opcional no formato Geracao ou Geracao.N (ex: Four.1; legado AAAA.MM.Geracao ainda aceito). Deixe em branco para calcular automaticamente.'
-        required: false
-        default: ''
-        type: string
-      clear_cache:
-        description: Clear the Gradle cache before building
+      limpar_cache:
+        description: 'Limpar o cache do Gradle antes de compilar'
         required: false
         default: false
         type: boolean
@@ -46,23 +28,23 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-build-${{ inputs.profile }}
+  group: android-build-${{ inputs.perfil }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Android ${{ inputs.profile }} build
+    name: Android ${{ inputs.perfil }} build
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       TARGET_REPO: zjunior06/Welo
       TARGET_BRANCH: main
-      APP_VARIANT: ${{ inputs.profile }}
-      EAS_BUILD_PROFILE: ${{ inputs.profile }}
-      NODE_ENV: ${{ inputs.profile == 'development' && 'development' || 'production' }}
-      EXPO_USE_DEV_CLIENT: ${{ inputs.profile == 'development' && 'true' || 'false' }}
-      BUILD_PROFILE: ${{ inputs.profile }}
-      ARTIFACT_EXTENSION: ${{ inputs.artifact == 'profile-default' && ((inputs.profile == 'preview' || inputs.profile == 'play-store') && 'aab' || 'apk') || inputs.artifact }}
+      APP_VARIANT: ${{ inputs.perfil }}
+      EAS_BUILD_PROFILE: ${{ inputs.perfil }}
+      NODE_ENV: ${{ inputs.perfil == 'development' && 'development' || 'production' }}
+      EXPO_USE_DEV_CLIENT: ${{ inputs.perfil == 'development' && 'true' || 'false' }}
+      BUILD_PROFILE: ${{ inputs.perfil }}
+      ARTIFACT_EXTENSION: ${{ (inputs.perfil == 'preview' || inputs.perfil == 'play-store') && 'aab' || 'apk' }}
       npm_config_include: dev
 
     steps:
@@ -91,21 +73,13 @@ jobs:
 
       - name: Compute app version and select Android artifact format
         env:
-          INPUT_GENERATION: ${{ inputs.generation }}
-          INPUT_REVISION: ${{ inputs.revision }}
-          CUSTOM_VERSION: ${{ inputs.custom_version }}
+          INPUT_VERSAO: ${{ inputs.versao }}
         run: |
-          if [ "$BUILD_PROFILE" = development ] && [ "$ARTIFACT_EXTENSION" != apk ]; then
-            echo 'The development profile supports APK only.' >&2
-            exit 1
-          fi
-
           node <<'NODE'
           const fs = require("node:fs");
           const {
             WELO_GENERATION,
             isValidWeloGeneration,
-            isValidWeloRevision,
             isValidWeloVersion,
             computeWeloVersion,
           } = require("./welo.version.js");
@@ -114,60 +88,42 @@ jobs:
             BUILD_PROFILE,
             ARTIFACT_EXTENSION,
             GITHUB_ENV,
-            INPUT_GENERATION,
-            INPUT_REVISION,
-            CUSTOM_VERSION,
+            INPUT_VERSAO,
           } = process.env;
           const appJson = JSON.parse(fs.readFileSync("app.json", "utf8"));
 
-          const trimmedGeneration = (INPUT_GENERATION || "").trim();
-          let effectiveGeneration = WELO_GENERATION;
+          const trimmedVersao = (INPUT_VERSAO || "").trim();
+          let version = "";
 
-          if (trimmedGeneration) {
-            if (!isValidWeloGeneration(trimmedGeneration)) {
-              throw new Error(
-                `Formato de geracao invalido: "${trimmedGeneration}". Deve comecar com letra maiuscula e conter apenas letras/numeros (ex: Three, Four).`
-              );
-            }
-            effectiveGeneration = trimmedGeneration;
+          if (!trimmedVersao) {
+            version = computeWeloVersion(new Date(), WELO_GENERATION);
+          } else if (isValidWeloGeneration(trimmedVersao)) {
             const versionModulePath = "welo.version.js";
             const currentModule = fs.readFileSync(versionModulePath, "utf8");
             const updatedModule = currentModule.replace(
               /^const WELO_GENERATION = "[^"]+";$/m,
-              `const WELO_GENERATION = "${trimmedGeneration}";`
+              `const WELO_GENERATION = "${trimmedVersao}";`
             );
-            if (updatedModule === currentModule && WELO_GENERATION !== trimmedGeneration) {
-              throw new Error("Nao foi possivel atualizar WELO_GENERATION em welo.version.js.");
+            if (updatedModule === currentModule && WELO_GENERATION !== trimmedVersao) {
+              throw new Error("Não foi possível atualizar WELO_GENERATION em welo.version.js.");
             }
             if (updatedModule !== currentModule) {
               fs.writeFileSync(versionModulePath, updatedModule);
-              console.log(`WELO_GENERATION atualizado para: ${trimmedGeneration}`);
+              console.log(`WELO_GENERATION atualizado para: ${trimmedVersao}`);
             }
-          }
-
-          const trimmedRevision = (INPUT_REVISION || "").trim();
-          if (trimmedRevision && !isValidWeloRevision(trimmedRevision)) {
+            version = computeWeloVersion(new Date(), trimmedVersao);
+          } else if (isValidWeloVersion(trimmedVersao)) {
+            version = trimmedVersao;
+          } else {
             throw new Error(
-              `Revisao invalida: "${trimmedRevision}". Use um inteiro positivo sem zero a esquerda (ex: 1, 2, 12).`
+              `Versão inválida: "${trimmedVersao}". Esperado: Geração (ex: Five), Geração.N (ex: Four.1) ou legado AAAA.MM.Geração (ex: 2026.12.Three).`
             );
           }
 
-          const trimmedCustom = (CUSTOM_VERSION || "").trim();
-          let version = "";
-
-          if (trimmedCustom) {
-            if (!isValidWeloVersion(trimmedCustom)) {
-              throw new Error(
-                `Formato de versao invalido: "${trimmedCustom}". Use o formato Geracao ou Geracao.N (ex: Four ou Four.1; legado AAAA.MM.Geracao ainda aceito).`
-              );
-            }
-            version = trimmedCustom;
-          } else {
-            version = computeWeloVersion(new Date(), effectiveGeneration, trimmedRevision);
-          }
-
           if (!isValidWeloVersion(version)) {
-            throw new Error(`Versao invalida no app.json: "${version}". Esperado Geracao ou Geracao.N (legado AAAA.MM.Geracao ainda aceito).`);
+            throw new Error(
+              `Versão inválida no app.json: "${version}". Esperado: Geração (ex: Four), Geração.N (ex: Four.1) ou legado AAAA.MM.Geração.`
+            );
           }
 
           appJson.expo = appJson.expo || {};
@@ -281,15 +237,15 @@ jobs:
           rm -f .env.eas
 
       - name: Cache Gradle
-        if: ${{ !inputs.clear_cache }}
+        if: ${{ !inputs.limpar_cache }}
         uses: actions/cache@v5
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-sdk58-${{ inputs.profile }}-${{ hashFiles('package-lock.json', 'app.config.js') }}
+          key: ${{ runner.os }}-gradle-sdk58-${{ inputs.perfil }}-${{ hashFiles('package-lock.json', 'app.config.js') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-sdk58-${{ inputs.profile }}-
+            ${{ runner.os }}-gradle-sdk58-${{ inputs.perfil }}-
             ${{ runner.os }}-gradle-sdk58-
 
       - name: Setup Gradle
@@ -310,7 +266,7 @@ jobs:
           EOF
 
       - name: Clear Gradle cache
-        if: inputs.clear_cache
+        if: inputs.limpar_cache
         run: rm -rf ~/.gradle/caches
 
       - name: Build Android app locally on GitHub
@@ -323,7 +279,7 @@ jobs:
             --local \
             --non-interactive \
             --output "$EAS_LOCAL_BUILD_ARTIFACTS_DIR/$ARTIFACT_FILENAME" \
-            ${{ inputs.clear_cache && '--clear-cache' || '' }}
+            ${{ inputs.limpar_cache && '--clear-cache' || '' }}
           test -s "$EAS_LOCAL_BUILD_ARTIFACTS_DIR/$ARTIFACT_FILENAME"
 
       - name: Publish latest Android build to private repo release
@@ -332,15 +288,15 @@ jobs:
           token: ${{ secrets.WELO_RELEASE_TOKEN }}
           owner: zjunior06
           repo: Welo
-          tag: latest-${{ inputs.profile }}
-          name: "Latest Android Build: ${{ inputs.profile }}"
+          tag: latest-${{ inputs.perfil }}
+          name: "Latest Android Build: ${{ inputs.perfil }}"
           commit: ${{ env.TARGET_SHA }}
-          prerelease: ${{ inputs.profile != 'production' }}
+          prerelease: ${{ inputs.perfil != 'production' }}
           allowUpdates: true
           artifactErrorsFailBuild: true
           removeArtifacts: true
           replacesArtifacts: true
           artifacts: eas-artifacts/${{ env.ARTIFACT_FILENAME }}
           body: |
-            Android ${{ inputs.profile }} build compiled on weloplatforms/welo-build using EAS Build (--local).
-            Version: ${{ env.BUILD_VERSION }} · OTA channel: ${{ inputs.profile }}.
+            Android ${{ inputs.perfil }} build compiled on weloplatforms/welo-build using EAS Build (--local).
+            Version: ${{ env.BUILD_VERSION }} · OTA channel: ${{ inputs.perfil }}.
