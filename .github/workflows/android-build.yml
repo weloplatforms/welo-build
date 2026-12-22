@@ -13,7 +13,7 @@ on:
           - preview
           - play-store
           - production
-pacote:
+      pacote:
         description: 'Package name Android: net.zchat (atual) ou br.com.weloapp (novo)'
         required: true
         default: net.zchat
