@@ -13,6 +13,14 @@ on:
           - preview
           - play-store
           - production
+pacote:
+        description: 'Package name Android: net.zchat (atual) ou br.com.weloapp (novo)'
+        required: true
+        default: net.zchat
+        type: choice
+        options:
+          - net.zchat
+          - br.com.weloapp
       versao:
         description: 'Versão (opcional): deixe vazio para usar a atual. Ex: Four.1 para incremento, Five para nova geração.'
         required: false
@@ -28,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-build-${{ inputs.perfil }}
+  group: android-build-${{ inputs.perfil }}-${{ inputs.pacote }}
   cancel-in-progress: false
 
 jobs:
@@ -44,6 +52,9 @@ jobs:
       NODE_ENV: ${{ inputs.perfil == 'development' && 'development' || 'production' }}
       EXPO_USE_DEV_CLIENT: ${{ inputs.perfil == 'development' && 'true' || 'false' }}
       BUILD_PROFILE: ${{ inputs.perfil }}
+      ANDROID_PACKAGE: ${{ inputs.pacote }}
+      EXPO_ANDROID_PACKAGE: ${{ inputs.pacote }}
+      EXPO_SCHEME: ${{ inputs.pacote }}
       ARTIFACT_EXTENSION: ${{ (inputs.perfil == 'preview' || inputs.perfil == 'play-store') && 'aab' || 'apk' }}
       npm_config_include: dev
 
@@ -132,8 +143,9 @@ jobs:
           const effectiveGeneration = isValidWeloGeneration(trimmedVersao) ? trimmedVersao : WELO_GENERATION;
           console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
 
+          const packageSuffix = process.env.ANDROID_PACKAGE === "br.com.weloapp" ? "-br.com.weloapp" : "";
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
-            ? `Welo-${version}.${ARTIFACT_EXTENSION}`
+            ? `Welo-${version}${packageSuffix}.${ARTIFACT_EXTENSION}`
             : BUILD_PROFILE === "development"
               ? `WeloDev-${version}.${ARTIFACT_EXTENSION}`
               : `zchat-android-${BUILD_PROFILE}.${ARTIFACT_EXTENSION}`;
@@ -244,7 +256,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-sdk58-${{ inputs.perfil }}-${{ hashFiles('package-lock.json', 'app.config.js') }}
+          key: ${{ runner.os }}-gradle-sdk58-${{ inputs.perfil }}-${{ inputs.pacote }}-${{ hashFiles('package-lock.json', 'app.config.js') }}
           restore-keys: |
             ${{ runner.os }}-gradle-sdk58-${{ inputs.perfil }}-
             ${{ runner.os }}-gradle-sdk58-
@@ -289,8 +301,8 @@ jobs:
           token: ${{ secrets.WELO_RELEASE_TOKEN }}
           owner: zjunior06
           repo: Welo
-          tag: latest-${{ inputs.perfil }}
-          name: "Latest Android Build: ${{ inputs.perfil }}"
+          tag: latest-${{ inputs.perfil }}${{ inputs.pacote == 'br.com.weloapp' && '-br-com-weloapp' || '' }}
+          name: "Latest Android Build: ${{ inputs.perfil }} (${{ inputs.pacote }})"
           commit: ${{ env.TARGET_SHA }}
           prerelease: ${{ inputs.perfil != 'production' }}
           allowUpdates: true
@@ -300,4 +312,4 @@ jobs:
           artifacts: eas-artifacts/${{ env.ARTIFACT_FILENAME }}
           body: |
             Android ${{ inputs.perfil }} build compiled on weloplatforms/welo-build using EAS Build (--local).
-            Version: ${{ env.BUILD_VERSION }} · OTA channel: ${{ inputs.perfil }}.
+            Version: ${{ env.BUILD_VERSION }} · Package: ${{ inputs.pacote }} · OTA channel: ${{ inputs.perfil }}.
