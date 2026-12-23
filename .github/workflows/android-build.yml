@@ -22,10 +22,27 @@ on:
           - net.zchat
           - br.com.weloapp
       versao:
-        description: 'Versão (opcional): deixe vazio para usar a atual. Ex: Four.1 para incremento, Five para nova geração.'
+        description: 'Versão exibida (ex.: 5.0; runtime interno Four). Four.1/Five também aceitos como geração interna.'
         required: false
-        default: ''
+        default: '5.0'
         type: string
+      beta:
+        description: 'Estágio da versão'
+        required: true
+        default: Beta 1
+        type: choice
+        options:
+          - Beta 1
+          - Beta 2
+          - Beta 3
+          - Beta 4
+          - Beta 5
+          - Beta 6
+          - Beta 7
+          - Beta 8
+          - Beta 9
+          - Beta 10
+          - Produção
       limpar_cache:
         description: 'Limpar o cache do Gradle antes de compilar'
         required: false
@@ -41,7 +58,7 @@ concurrency:
 
 jobs:
   build:
-    name: Android ${{ inputs.perfil }} build
+    name: Welo • ${{ inputs.versao }} (${{ inputs.beta }}) - Android ${{ inputs.perfil }} build
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -57,6 +74,11 @@ jobs:
       EXPO_SCHEME: ${{ inputs.pacote }}
       ARTIFACT_EXTENSION: ${{ (inputs.perfil == 'preview' || inputs.perfil == 'play-store') && 'aab' || 'apk' }}
       npm_config_include: dev
+      WELO_DISPLAY_VERSION: ${{ inputs.versao }}
+      WELO_BETA: ${{ inputs.beta }}
+      WELO_LABEL: Welo • ${{ inputs.versao }} (${{ inputs.beta }})
+      WELO_RUNTIME: Four
+      OTA_RUNTIME: Four
 
     steps:
       - name: Free disk space
@@ -85,6 +107,7 @@ jobs:
       - name: Compute app version and select Android artifact format
         env:
           INPUT_VERSAO: ${{ inputs.versao }}
+          INPUT_BETA: ${{ inputs.beta }}
         run: |
           node <<'NODE'
           const fs = require("node:fs");
@@ -106,7 +129,7 @@ jobs:
           const trimmedVersao = (INPUT_VERSAO || "").trim();
           let version = "";
 
-          if (!trimmedVersao) {
+          if (!trimmedVersao || /^\d+(\.\d+)*$/.test(trimmedVersao)) { // versão exibida (ex.: 5.0); runtime interno permanece na geração vigente (Four)
             version = computeWeloVersion(new Date(), WELO_GENERATION);
           } else if (isValidWeloGeneration(trimmedVersao)) {
             const versionModulePath = "welo.version.js";
@@ -142,6 +165,7 @@ jobs:
           fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2) + "\n");
           const effectiveGeneration = isValidWeloGeneration(trimmedVersao) ? trimmedVersao : WELO_GENERATION;
           console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.env.WELO_LABEL}\n- Runtime interno: ${version} (Four)\n`);
 
           const packageSuffix = process.env.ANDROID_PACKAGE === "br.com.weloapp" ? "-br.com.weloapp" : "";
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
@@ -312,4 +336,4 @@ jobs:
           artifacts: eas-artifacts/${{ env.ARTIFACT_FILENAME }}
           body: |
             Android ${{ inputs.perfil }} build compiled on weloplatforms/welo-build using EAS Build (--local).
-            Version: ${{ env.BUILD_VERSION }} · Package: ${{ inputs.pacote }} · OTA channel: ${{ inputs.perfil }}.
+            ${{ env.WELO_LABEL }} · Version: ${{ env.BUILD_VERSION }} · Runtime: Four · Package: ${{ inputs.pacote }} · OTA channel: ${{ inputs.perfil }}.
