@@ -3,6 +3,14 @@ name: Android APK / AAB (welo-build)
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: 'Branch do repo privado zjunior06/Welo: Beta (runtime Five) ou main (runtime Four)'
+        required: true
+        default: Beta
+        type: choice
+        options:
+          - Beta
+          - main
       perfil:
         description: 'Perfil do build: development (dev APK), preview (AAB interno), play-store (AAB loja) ou production (APK produção)'
         required: true
@@ -63,7 +71,7 @@ jobs:
     timeout-minutes: 120
     env:
       TARGET_REPO: zjunior06/Welo
-      TARGET_BRANCH: main
+      TARGET_BRANCH: ${{ inputs.branch }}
       APP_VARIANT: ${{ inputs.perfil }}
       EAS_BUILD_PROFILE: ${{ inputs.perfil }}
       NODE_ENV: ${{ inputs.perfil == 'development' && 'development' || 'production' }}
@@ -77,8 +85,8 @@ jobs:
       WELO_DISPLAY_VERSION: ${{ inputs.versao }}
       WELO_BETA: ${{ inputs.beta }}
       WELO_LABEL: Welo • ${{ inputs.versao }} (${{ inputs.beta }})
-      WELO_RUNTIME: Four
-      OTA_RUNTIME: Four
+      WELO_RUNTIME: ${{ inputs.branch == 'Beta' && 'Five' || 'Four' }}
+      OTA_RUNTIME: ${{ inputs.branch == 'Beta' && 'Five' || 'Four' }}
 
     steps:
       - name: Free disk space
@@ -94,7 +102,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: zjunior06/Welo
-          ref: main
+          ref: ${{ inputs.branch }}
           ssh-key: ${{ secrets.WELO_REPO_KEY }}
           persist-credentials: true
 
@@ -165,7 +173,7 @@ jobs:
           fs.writeFileSync("app.json", JSON.stringify(appJson, null, 2) + "\n");
           const effectiveGeneration = isValidWeloGeneration(trimmedVersao) ? trimmedVersao : WELO_GENERATION;
           console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
-          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.env.WELO_LABEL}\n- Runtime interno: ${version} (Four)\n`);
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.env.WELO_LABEL}\n- Runtime interno: ${version} (${process.env.WELO_RUNTIME})\n`);
 
           const packageSuffix = process.env.ANDROID_PACKAGE === "br.com.weloapp" ? "-br.com.weloapp" : "";
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
@@ -336,4 +344,4 @@ jobs:
           artifacts: eas-artifacts/${{ env.ARTIFACT_FILENAME }}
           body: |
             Android ${{ inputs.perfil }} build compiled on weloplatforms/welo-build using EAS Build (--local).
-            ${{ env.WELO_LABEL }} · Version: ${{ env.BUILD_VERSION }} · Runtime: Four · Package: ${{ inputs.pacote }} · OTA channel: ${{ inputs.perfil }}.
+            ${{ env.WELO_LABEL }} · Version: ${{ env.BUILD_VERSION }} · Runtime: ${{ env.WELO_RUNTIME }} · Package: ${{ inputs.pacote }} · OTA channel: ${{ inputs.perfil }}.
