@@ -22,13 +22,13 @@ on:
           - play-store
           - production
       pacote:
-        description: 'Package name Android: net.zchat (atual) ou br.app.acerola (novo)'
+        description: 'Package name Android: net.zchat (atual) ou br.com.weloapp (novo)'
         required: true
         default: net.zchat
         type: choice
         options:
           - net.zchat
-          - br.app.acerola
+          - br.com.weloapp
       versao:
         description: 'Versão exibida (ex.: 5.0; runtime interno Four). Four.1/Five também aceitos como geração interna.'
         required: false
@@ -175,7 +175,7 @@ jobs:
           console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
           if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.env.WELO_LABEL}\n- Runtime interno: ${version} (${process.env.WELO_RUNTIME})\n`);
 
-          const packageSuffix = process.env.ANDROID_PACKAGE === "br.app.acerola" ? "-br.app.acerola" : "";
+          const packageSuffix = process.env.ANDROID_PACKAGE === "br.com.weloapp" ? "-br.com.weloapp" : "";
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
             ? `Welo-${version}${packageSuffix}.${ARTIFACT_EXTENSION}`
             : BUILD_PROFILE === "development"
@@ -333,7 +333,7 @@ jobs:
           token: ${{ secrets.WELO_RELEASE_TOKEN }}
           owner: zjunior06
           repo: Welo
-          tag: latest-${{ inputs.perfil }}${{ inputs.pacote == 'br.app.acerola' && '-br-app-acerola' || '' }}
+          tag: latest-${{ inputs.perfil }}${{ inputs.pacote == 'br.com.weloapp' && '-br-com-weloapp' || '' }}
           name: "Latest Android Build: ${{ inputs.perfil }} (${{ inputs.pacote }})"
           commit: ${{ env.TARGET_SHA }}
           prerelease: ${{ inputs.perfil != 'production' }}
