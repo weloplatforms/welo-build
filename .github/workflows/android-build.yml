@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Branch do repo privado zjunior06/Welo: Beta (runtime Five) ou main (runtime Four)'
+        description: 'Branch do repo privado zjunior06/Welo: Beta ou comeback/welo (runtime Five, versão 5.0 Beta 1) ou main (runtime Four)'
         required: true
         default: Beta
         type: choice
         options:
           - Beta
+          - comeback/welo
           - main
       perfil:
         description: 'Perfil do build: development (dev APK), preview (AAB interno), play-store (AAB loja) ou production (APK produção)'
@@ -85,8 +86,8 @@ jobs:
       WELO_DISPLAY_VERSION: ${{ inputs.versao }}
       WELO_BETA: ${{ inputs.beta }}
       WELO_LABEL: Welo • ${{ inputs.versao }} (${{ inputs.beta }})
-      WELO_RUNTIME: ${{ inputs.branch == 'Beta' && 'Five' || 'Four' }}
-      OTA_RUNTIME: ${{ inputs.branch == 'Beta' && 'Five' || 'Four' }}
+      WELO_RUNTIME: ${{ (inputs.branch == 'Beta' || inputs.branch == 'comeback/welo') && 'Five' || 'Four' }}
+      OTA_RUNTIME: ${{ (inputs.branch == 'Beta' || inputs.branch == 'comeback/welo') && 'Five' || 'Four' }}
 
     steps:
       - name: Free disk space
