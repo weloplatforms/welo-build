@@ -176,9 +176,10 @@ jobs:
           console.log(`Versão configurada para esta build (${BUILD_PROFILE}): ${version} (geração vigente: ${effectiveGeneration})`);
           if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.env.WELO_LABEL}\n- Runtime interno: ${version} (${process.env.WELO_RUNTIME})\n`);
 
+          const betaSuffix = (process.env.INPUT_BETA || "").startsWith("Beta") ? "-Beta" : "";
           const packageSuffix = process.env.ANDROID_PACKAGE === "br.com.weloapp" ? "-br.com.weloapp" : "";
           const artifactFilename = (BUILD_PROFILE === "production" || BUILD_PROFILE === "play-store")
-            ? `Welo-${version}${packageSuffix}.${ARTIFACT_EXTENSION}`
+            ? `Welo-${version}${betaSuffix}${packageSuffix}.${ARTIFACT_EXTENSION}`
             : BUILD_PROFILE === "development"
               ? `WeloDev-${version}.${ARTIFACT_EXTENSION}`
               : `zchat-android-${BUILD_PROFILE}.${ARTIFACT_EXTENSION}`;
